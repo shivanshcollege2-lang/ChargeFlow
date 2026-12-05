@@ -1,4 +1,4 @@
-# ChargeGrid – EV Charging Network
+# ChargeFlow – EV Charging Network
 
 ChargeGrid is a full-stack EV charging management platform designed to simplify the process of discovering charging stations, checking availability, reserving charging slots, managing bookings, and tracking charging sessions.
 
