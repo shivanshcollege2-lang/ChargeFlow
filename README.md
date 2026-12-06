@@ -1,659 +1,308 @@
-# ChargeFlow – EV Charging Network
+# ChargeFlow — EV Charging Platform
 
-ChargeGrid is a full-stack EV charging management platform designed to simplify the process of discovering charging stations, checking availability, reserving charging slots, managing bookings, and tracking charging sessions.
+ChargeFlow is a full-stack EV charging platform designed to simplify the process of discovering charging stations, selecting chargers, booking time slots, and managing charging sessions.
 
-The platform connects EV drivers with charging-station operations through authenticated workflows. Drivers can register, discover stations, reserve charging slots, manage bookings, start charging sessions, and track charging activity. Authorized operators can manage station information and availability.
+The platform provides authenticated workflows for EV drivers and station operators, enabling users to explore charging stations, check availability, reserve charging slots, manage bookings, and track charging activities.
 
-> **Project note:** The current repository is a standalone demonstration build using Node.js, Express.js, JWT authentication, bcrypt-based password hashing, and JSON persistence. The repository also contains a MySQL-oriented relational schema for the production-style data model.
-
----
-
-## 1. Problem Statement
-
-EV users need a reliable way to discover charging infrastructure, understand station availability, choose suitable charging options, reserve a charging slot, and manage the charging session.
-
-At the operational level, the system must also enforce rules such as:
-
-- Only authenticated users can create bookings or sessions.
-- Unavailable stations cannot be booked.
-- Invalid booking durations are rejected.
-- A confirmed slot cannot be booked twice.
-- A driver cannot run multiple active charging sessions simultaneously.
-- Operator-only operations must be protected from ordinary users.
-
-ChargeGrid converts these requirements into a complete application workflow rather than treating the system as a simple form-and-database application.
+Developed using React.js, Node.js, Express.js, and MySQL in the internship implementation, ChargeFlow focuses on REST API development, authentication, role-based authorization, server-side validation, booking-conflict prevention, and charging-session management.
 
 ---
 
-## 2. Core Workflow
+## Key Features
 
-```text
-Driver Registration / Login
-          ↓
-Station Discovery
-          ↓
-Station Details & Availability
-          ↓
-Select Date / Time / Duration
-          ↓
-Server-Side Booking Validation
-          ↓
-Booking Confirmation
-          ↓
-Start Charging Session
-          ↓
-Track Energy & Cost
-          ↓
-Complete Session
-          ↓
-Restore Station Availability
-```
+### 1. Charging Station Discovery
+- Browse available EV charging stations.
+- Search stations by name, city, or address.
+- Filter stations based on availability and operational status.
+- View station information, including charging power, connector type, pricing, and available charging ports.
+- Select suitable charging stations based on availability and charging requirements.
 
-The broader project architecture also models users, vehicles, stations, charging points, bookings, sessions, operators, and payments as connected entities.
+### 2. Charger Selection and Slot Booking
+- Select a charging station and preferred charger.
+- Choose a booking date, start time, and charging duration.
+- Support booking durations of 30, 60, 90, and 120 minutes in the public demonstration.
+- Validate booking requests on the server side.
+- Prevent duplicate confirmed bookings and conflicting reservations.
+- View booking history and manage existing reservations.
+- Support booking cancellation.
 
----
+### 3. Authentication and Authorization
+- Implement user registration and login.
+- Use JSON Web Tokens (JWT) for authentication.
+- Implement password hashing using bcryptjs.
+- Support role-based authorization for drivers and station operators.
+- Protect restricted API endpoints through server-side authentication and authorization checks.
 
-## 3. Key Features
+### 4. Booking Conflict Prevention
+- Validate station availability before confirming reservations.
+- Verify booking date, time, and duration.
+- Reject duplicate confirmed bookings.
+- Apply time-based booking validation to prevent overlapping reservations.
+- Enforce booking rules through backend business logic rather than relying only on frontend validation.
 
-### Authentication & Security
+### 5. Charging Session Management
+- Support authenticated charging-session initiation.
+- Prevent drivers from maintaining multiple active charging sessions simultaneously.
+- Update station availability when a charging session begins.
+- Track charging-session duration and energy consumption.
+- Calculate charging costs.
+- Manage charging-session completion and restore station availability.
 
-- User registration and login
-- JWT-based authentication
-- Password hashing using `bcryptjs`
-- Protected API routes
-- Role-based authorization
-- Driver and operator roles
-- Seven-day JWT expiry in the current implementation
-- Server-side validation
+### 6. User Dashboard and Notifications
+- Display booking information and charging-session status.
+- Maintain booking and charging-session history.
+- Track total energy consumption.
+- Generate notifications for account registration, booking confirmation, cancellation, and charging-session events.
+- Allow users to mark notifications as read.
 
-### Station Discovery
-
-- Browse charging stations
-- Search by station name, city, or address
-- Filter stations by availability/status
-- View station details
-- View charging power, connector information, pricing, total ports, and available ports
-
-### Booking Management
-
-- Select station
-- Select date and time
-- Select booking duration
-- Supported durations: 30, 60, 90, and 120 minutes
-- Validate booking details on the server
-- Prevent duplicate confirmed bookings for the same station/date/time
-- View personal dashboard and booking history
-- Cancel own bookings
-
-### Charging Sessions
-
-- Start charging session
-- Prevent more than one active session per driver
-- Mark station as busy when a session starts
-- Reduce available-port count when a session starts
-- Track session duration
-- Calculate energy consumption
-- Calculate charging cost
-- Complete charging session
-- Restore station availability after completion
-
-### Dashboard
-
-The authenticated dashboard exposes:
-
-- Total bookings
-- Active-session status
-- Total energy consumed
-- Unread notifications
-- Booking history
-- Charging-session history
-
-### Notifications
-
-The application generates user notifications for important events including:
-
-- Account registration
-- Booking confirmation
-- Booking cancellation
-- Charging-session start
-- Charging-session completion
-
-Users can mark notifications as read.
-
-### Operator Management
-
-Operator-only APIs allow authorized users to:
-
-- View station inventory
-- Update station status
-- Update charging power
-- Update connector information
-- Update pricing
-
-The server verifies the user's role before allowing operator operations.
+### 7. Station Operator Management
+- Provide station inventory management functionality.
+- Update station status and charging availability.
+- Manage charging power, connector details, and pricing.
+- Restrict operator-specific operations through role-based authorization.
 
 ---
 
-## 4. Technology Stack
+## Technology Stack
 
-| Layer | Technology |
+| Layer | Technologies |
 |---|---|
-| Frontend | HTML, CSS, JavaScript |
+| Frontend | React.js, React Router, HTML5, CSS3, JavaScript |
 | Backend | Node.js, Express.js |
+| Database | MySQL |
 | Authentication | JWT |
 | Password Security | bcryptjs |
-| Current Persistence | JSON (`data/db.json`) |
-| Relational Schema Reference | MySQL (`database_schema.sql`) |
-| API Style | REST |
+| Data Handling | JSON-based persistence in public demo |
+| API Architecture | REST APIs |
 | Development Tools | Git, GitHub, VS Code, Postman |
 
-The internship/report architecture for the broader ChargeGrid/ChargeFlow implementation uses React.js, React Router, Node.js, Express.js, MySQL, JWT, Git/GitHub, and Postman, with a three-tier presentation/application/data model.
+### Implementation Details
+
+The internship implementation follows a React.js, Node.js, Express.js, and MySQL-based full-stack architecture.
+
+The current standalone public GitHub demonstration uses HTML, CSS, JavaScript, Node.js, Express.js, JWT authentication, bcryptjs, and JSON-file persistence through `data/db.json`.
+
+The repository also includes a MySQL-oriented relational schema in `database_schema.sql`, representing the broader application data model.
 
 ---
 
-## 5. System Architecture
+## System Architecture
 
-### Current Repository Architecture
+The internship implementation follows a three-tier application architecture.
 
 ```text
-┌─────────────────────────────────────────┐
-│              Web Client                 │
-│                                         │
-│  Landing Page                           │
-│  Login / Register                       │
-│  Station Discovery                      │
-│  Booking                                │
-│  Dashboard                              │
-│  Charging Session                       │
-│  Notifications                          │
-└────────────────────┬────────────────────┘
-                     │
-                     │ HTTP / REST
-                     ▼
-┌─────────────────────────────────────────┐
-│          Node.js + Express.js           │
-│                                         │
-│  Authentication                         │
-│  JWT Verification                       │
-│  Role Authorization                     │
-│  Station APIs                           │
-│  Booking Logic                          │
-│  Session Management                     │
-│  Notification Management                │
-└────────────────────┬────────────────────┘
-                     │
-                     │ File Persistence
-                     ▼
-┌─────────────────────────────────────────┐
-│              data/db.json               │
-│                                         │
-│ users                                    │
-│ stations                                │
-│ bookings                                │
-│ sessions                                │
-│ notifications                           │
-└─────────────────────────────────────────┘
+             USER INTERFACE
+                    |
+              React.js
+                    |
+               REST APIs
+                    |
+           Node.js / Express.js
+                    |
+       +------------+------------+
+       |            |            |
+ Authentication  Booking     Session
+    & RBAC        Logic      Management
+       |            |            |
+       +------------+------------+
+                    |
+                MySQL
+                    |
+          Application Records
 ```
 
-### Production-Oriented Data Model
+The public demonstration uses a standalone JavaScript frontend and JSON-file persistence instead of the React/MySQL runtime.
 
-The repository also contains `database_schema.sql`, which defines a relational structure for:
+---
+
+## Core Application Workflows
+
+### 1. User Authentication
+
+1. A user submits registration or login credentials.
+2. The backend validates the submitted information.
+3. Registration checks for duplicate email addresses.
+4. Passwords are hashed using bcryptjs.
+5. The system generates a JWT after successful authentication.
+6. Protected API endpoints verify the authenticated user's identity and role.
+
+### 2. Charging Station Discovery
+
+1. The user accesses the charging station interface.
+2. The application retrieves station information.
+3. Users can search and filter charging stations.
+4. Station details and charging availability are displayed.
+5. The user selects a suitable station and charger.
+
+### 3. Booking Workflow
+
+1. The authenticated driver selects a charging station.
+2. The driver chooses a date, time, and booking duration.
+3. The backend validates the booking request.
+4. Station availability and existing confirmed bookings are checked.
+5. Conflicting or invalid requests are rejected.
+6. A valid booking is stored and a confirmation notification is generated.
+
+### 4. Charging Session Workflow
+
+When a charging session starts:
+
+1. Authenticate the driver.
+2. Check for an existing active charging session.
+3. Verify station availability.
+4. Update station and charging-port status.
+5. Create an active charging session.
+
+When a session is completed:
+
+1. Calculate charging duration.
+2. Calculate energy consumption.
+3. Calculate charging cost.
+4. Update the session status to completed.
+5. Restore station availability.
+6. Generate a completion notification.
+
+---
+
+## REST API Overview
+
+The backend exposes REST endpoints for authentication, station discovery, booking management, charging sessions, notifications, and operator operations.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check API health |
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Authenticate a user |
+| GET | `/api/stations` | Retrieve and filter stations |
+| GET | `/api/stations/:id` | Retrieve station details |
+| GET | `/api/dashboard` | Retrieve user dashboard data |
+| POST | `/api/bookings` | Create a charging reservation |
+| PATCH | `/api/bookings/:id/cancel` | Cancel a booking |
+| POST | `/api/sessions/start` | Start a charging session |
+| PATCH | `/api/sessions/:id/complete` | Complete a charging session |
+| PATCH | `/api/notifications/:id/read` | Mark a notification as read |
+| GET | `/api/operator/stations` | Retrieve operator station inventory |
+| PATCH | `/api/operator/stations/:id` | Update station information |
+
+---
+
+## Database Design
+
+The broader relational database design models the following entities:
+
+| Entity | Description |
+|---|---|
+| Users | User accounts and authentication information |
+| Vehicles | Vehicles associated with users |
+| Stations | Charging station information |
+| Charging Points | Charger specifications and availability |
+| Bookings | Charging slot reservations |
+| Charging Sessions | Charging activity and session information |
+| Payments | Payment-related records |
+
+### Entity Relationships
 
 ```text
 Users
-  ├── Vehicles
-  └── Bookings
-          ├── Charging Sessions
-          └── Payments
+  |
+  +---- Vehicles
+  |
+  +---- Bookings
+           |
+           +---- Charging Sessions
+           |
+           +---- Payments
 
 Stations
-  └── Charging Points
-          └── Bookings
+  |
+  +---- Charging Points
+             |
+             +---- Bookings
 ```
 
-The documented relational design uses primary and foreign keys to connect the core EV charging entities.
+The MySQL schema uses relational keys to represent connections between users, stations, chargers, bookings, and charging sessions.
 
 ---
 
-## 6. How the Application Works
+## Validation and Business Rules
 
-### 6.1 Registration
+The application implements server-side validation to maintain consistent booking and charging workflows.
 
-A user submits name, email, and password.
+Important validation rules include:
 
-The backend:
-
-```text
-Validate Input
-      ↓
-Check Email Uniqueness
-      ↓
-Hash Password
-      ↓
-Create Driver Account
-      ↓
-Create Welcome Notification
-      ↓
-Issue JWT
-```
-
-### 6.2 Login
-
-```text
-Email + Password
-      ↓
-Find User
-      ↓
-Compare Password Hash
-      ↓
-Issue JWT
-      ↓
-Return User + Token
-```
-
-### 6.3 Station Discovery
-
-The station API supports search/filter behavior using station name, city, address, and status.
-
-### 6.4 Booking
-
-The booking endpoint validates:
-
-- Station ID
-- Date
-- Time
-- Allowed duration
-- Station existence
-- Station availability
-- Existing confirmed booking
-
-The request is rejected when validation fails. Otherwise a confirmed booking is stored and a notification is generated.
-
-### 6.5 Booking Conflict Prevention
-
-The broader system design treats overlapping reservations as a server-side business rule rather than relying only on the UI. The documented overlap condition is:
-
-```text
-new_start < existing_end
-AND
-new_end > existing_start
-```
-
-This prevents partial overlaps and containment cases.
-
-### 6.6 Charging Session
-
-When a driver starts a session:
-
-```text
-Authenticate User
-      ↓
-Check Existing Active Session
-      ↓
-Check Station Availability
-      ↓
-Station → Busy
-      ↓
-Available Ports → Available Ports - 1
-      ↓
-Create Active Session
-```
-
-When the session is completed:
-
-```text
-Active Session
-      ↓
-Calculate Duration
-      ↓
-Calculate Energy
-      ↓
-Calculate Cost
-      ↓
-Session → Completed
-      ↓
-Restore Station Availability
-      ↓
-Create Completion Notification
-```
-
-The broader project architecture explicitly separates reservations from actual charging sessions and models session state transitions.
+- Reject duplicate user registrations.
+- Reject invalid authentication credentials.
+- Require authenticated access for protected operations.
+- Restrict operator operations to authorized users.
+- Reject bookings for unavailable charging stations.
+- Validate supported booking durations.
+- Prevent duplicate confirmed bookings.
+- Prevent multiple active charging sessions for the same driver.
+- Verify session ownership before completion.
+- Restrict notification updates to the respective user.
 
 ---
 
-## 7. Project Structure
+## Testing and API Validation
 
-```text
-ChargeGrid/
-│
-├── public/
-│   ├── index.html
-│   ├── login.html
-│   ├── register.html
-│   ├── book.html
-│   └── dashboard.html
-│
-├── data/
-│   └── db.json
-│
-├── database_schema.sql
-├── server.js
-├── package.json
-└── README.md
-```
+The internship implementation includes end-to-end API testing and validation of important application workflows.
+
+Key validation scenarios include:
+
+- User registration and authentication.
+- Invalid credentials and unauthorized requests.
+- Station availability checks.
+- Booking creation and cancellation.
+- Duplicate and conflicting booking prevention.
+- Charging-session initiation and completion.
+- Energy and cost calculations.
+- Driver and operator authorization checks.
+
+Postman is used as part of the API development and validation workflow.
 
 ---
 
-## 8. Database Design
+## Getting Started
 
-### Current Runtime Collections
-
-The current standalone build persists the following collections in `data/db.json`:
-
-```text
-users
-stations
-bookings
-sessions
-notifications
-```
-
-### Relational Schema Reference
-
-`database_schema.sql` defines the following production-oriented tables:
-
-#### `users`
-
-```text
-user_id
-name
-email
-password_hash
-role
-created_at
-```
-
-#### `stations`
-
-```text
-station_id
-name
-address
-city
-status
-created_at
-```
-
-#### `charging_points`
-
-```text
-point_id
-station_id
-connector
-power_kw
-rate
-status
-```
-
-#### `bookings`
-
-```text
-booking_id
-user_id
-point_id
-start_time
-end_time
-status
-created_at
-```
-
-#### `charging_sessions`
-
-```text
-session_id
-booking_id
-start_at
-end_at
-energy_kwh
-```
-
-#### `payments`
-
-```text
-payment_id
-booking_id
-amount
-status
-paid_at
-```
-
-The training documentation describes the same core relational relationships between users, vehicles, stations, charging points, bookings, sessions, and payments.
-
----
-
-## 9. REST API
-
-### Health
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | API health check |
-
-### Authentication
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/api/auth/register` | Register driver |
-| `POST` | `/api/auth/login` | Authenticate user |
-
-### Stations
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/stations` | List/search/filter stations |
-| `GET` | `/api/stations/:id` | Get station details |
-
-### Dashboard
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/dashboard` | Return authenticated user's dashboard data |
-
-### Bookings
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/api/bookings` | Create booking |
-| `PATCH` | `/api/bookings/:id/cancel` | Cancel own booking |
-
-### Charging Sessions
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `POST` | `/api/sessions/start` | Start active session |
-| `PATCH` | `/api/sessions/:id/complete` | Complete active session |
-
-### Notifications
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `PATCH` | `/api/notifications/:id/read` | Mark notification as read |
-
-### Operator
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/operator/stations` | View station inventory |
-| `PATCH` | `/api/operator/stations/:id` | Update station information |
-
-Operator endpoints are protected by JWT authentication and an operator-role check.
-
-The broader project report documents the same resource-oriented REST approach for authentication, stations, bookings, sessions, and operator operations.
-
----
-
-## 10. Authentication & Authorization
-
-ChargeGrid uses JWT-based authentication.
-
-```text
-Login
-  ↓
-JWT Issued
-  ↓
-Bearer Token
-  ↓
-Protected API
-  ↓
-JWT Verification
-  ↓
-Authenticated User
-  ↓
-Role Check
-```
-
-The JWT payload contains the authenticated user's identity and role.
-
-Authorization is enforced at the backend, so hiding an operator button in the frontend is not considered a security control. Operator endpoints explicitly reject users whose role is not `operator`.
-
-The broader project documentation also emphasizes the separation between authentication and authorization and server-side role enforcement.
-
----
-
-## 11. Validation & Business Rules
-
-Important rules implemented in the application include:
-
-- Name must be at least two characters during registration.
-- Email must contain a valid basic email pattern.
-- Password must be at least six characters during registration.
-- Duplicate emails are rejected.
-- Invalid login credentials return an authentication error.
-- Only supported booking durations are accepted.
-- Unavailable stations cannot be booked.
-- Duplicate confirmed bookings are rejected.
-- A driver cannot start another session while already having an active session.
-- A session can only be completed by its owning authenticated user.
-- A notification can only be marked as read by its owning user.
-- Operator operations require the `operator` role.
-
-The broader training test plan also covers duplicate registration, invalid authentication, overlapping bookings, unavailable chargers, unauthorized operator access, malformed requests, cancellations, and completed sessions.
-
----
-
-## 12. Testing
-
-Recommended test scenarios for the project include:
-
-### Authentication
-
-- Valid registration
-- Duplicate email registration
-- Valid login
-- Invalid password
-- Missing/invalid JWT
-
-### Booking
-
-- Valid booking
-- Invalid duration
-- Unavailable station
-- Duplicate confirmed booking
-- Booking cancellation
-
-### Charging Session
-
-- Start valid session
-- Reject second active session
-- Reject unavailable station
-- Complete valid session
-- Verify energy calculation
-- Verify cost calculation
-- Restore station availability
-
-### Authorization
-
-- Driver accesses driver resources
-- Unauthenticated request rejected
-- Driver attempts operator endpoint
-- Operator accesses operator endpoint
-
-The project documentation recommends testing at unit/business-rule, API, integration, and UI levels, including overlap detection and authorization cases.
-
----
-
-## 13. Screenshots
-
-Create a `screenshots/` directory and add the actual screenshots from the application.
-
-```text
-screenshots/
-├── home.png
-├── login.png
-├── register.png
-├── stations.png
-├── station-details.png
-├── booking.png
-├── dashboard.png
-├── charging-session.png
-├── notifications.png
-└── operator-dashboard.png
-```
-
-### Station Discovery
-
-![Station Discovery](screenshots/stations.png)
-
-### Booking
-
-![Booking](screenshots/booking.png)
-
-### Dashboard
-
-![Dashboard](screenshots/dashboard.png)
-
-### Charging Session
-
-![Charging Session](screenshots/charging-session.png)
-
----
-
-## 14. Run Locally
+The following instructions are for the current standalone public GitHub demonstration.
 
 ### Prerequisites
 
-- Node.js 18+
-- npm
-- Git
+- Node.js 18 or newer.
+- npm.
+- Git.
 
-The current standalone build does not require an external MySQL server because it uses `data/db.json` for runtime persistence.
+The public demonstration uses JSON-file persistence and does not require an external MySQL server.
 
-### Clone
+### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd ChargeGrid
+git clone https://github.com/shivanshcollege2-lang/ChargeFlow.git
+
+cd ChargeFlow
 ```
 
-### Install Dependencies
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### Start Application
+### 3. Start the Application
 
 ```bash
 npm start
 ```
 
-The application runs on:
+### 4. Access the Application
+
+Application URL:
 
 ```text
 http://localhost:5000
 ```
 
-### Health Check
+### 5. Verify Backend Availability
 
 ```text
 http://localhost:5000/api/health
@@ -661,67 +310,40 @@ http://localhost:5000/api/health
 
 ---
 
-## 15. Demo Credentials
+## Project Highlights
 
-For public repositories, do not publish a real personal password.
+ChargeFlow demonstrates practical software development concepts through:
 
-Use dedicated demo credentials:
-
-| Role | Email | Password |
-|---|---|---|
-| Driver | `<TEST_DRIVER_EMAIL>` | `<TEST_DRIVER_PASSWORD>` |
-| Operator | `<TEST_OPERATOR_EMAIL>` | `<TEST_OPERATOR_PASSWORD>` |
-
-Create the dedicated operator account using the application's data setup rather than exposing a private account.
-
----
-
-## 16. Live Demo
-
-**Live Application:** `<YOUR_DEPLOYED_URL>`  
-**GitHub Repository:** `<YOUR_GITHUB_URL>`
+- Full-stack application development.
+- React.js frontend development in the internship implementation.
+- REST API development using Node.js and Express.js.
+- JWT-based authentication.
+- Role-based authorization.
+- MySQL database integration in the internship implementation.
+- Server-side request validation.
+- Booking and reservation management.
+- Time-based booking-conflict prevention.
+- Charging-session lifecycle management.
+- API integration and end-to-end testing.
 
 ---
 
-## 17. Future Engineering Improvements
+## Future Enhancements
 
-The broader project documentation identifies several production-oriented improvements:
+Potential improvements for the platform include:
 
-- Stronger concurrency control for simultaneous booking requests
-- Real-time station/charger availability using WebSockets or Server-Sent Events
-- Booking expiry and no-show handling
-- Payment gateway integration
-- Map-based station discovery
-- Pagination and indexing for larger datasets
-- Caching for frequently accessed station information
-- Background jobs for notifications and stale-booking expiration
-- Audit logs
-- Rate limiting
-- Refresh-token rotation
-- Automated security checks
-
-These improvements move the project toward a production-grade EV charging platform without changing its core architecture.
+- Real-time charging station availability.
+- Stronger concurrency control for simultaneous reservations.
+- Payment gateway integration.
+- Map-based charging station discovery.
+- Automated booking expiration.
+- Enhanced audit logging.
+- Background notification processing.
+- Database indexing and query optimization.
+- Automated security and integration testing.
 
 ---
 
-## 18. Project Value
+**Project:** ChargeFlow — EV Charging Platform
 
-ChargeGrid demonstrates practical full-stack engineering across:
-
-- REST API design
-- JWT authentication
-- Role-based authorization
-- Server-side validation
-- Time-based business rules
-- Booking conflict prevention
-- State-based charging workflows
-- Relational database modelling
-- API testing
-- Frontend-backend integration
-- Debugging
-- Version control
-- Deployment preparation
-
-The strongest engineering aspect is that booking is treated as a business transaction with authentication, validation, availability checks, conflict detection, persistence, and confirmation rather than a simple database insert.
-
----
+**Repository:** [GitHub – ChargeFlow](https://github.com/shivanshcollege2-lang/ChargeFlow)
