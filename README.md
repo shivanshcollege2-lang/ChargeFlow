@@ -1,226 +1,141 @@
-# ChargeFlow — EV Charging Platform
+# ChargeFlow – EV Charging Network
 
-ChargeFlow is an EV charging discovery and booking demonstration built with a lightweight JavaScript frontend and a Node.js/Express backend. It lets users browse charging stations, create an account, reserve a charging slot, start and complete a simulated charging session, and review booking and notification information.
+ChargeFlow is a full-stack EV charging network demo for station discovery, port reservations, simulated charging sessions, notifications, and operator station management. Its existing static HTML/CSS interface is served by an Express API; runtime data is stored in SQLite.
 
-**Important implementation distinction:** this public repository contains a standalone HTML, CSS, and JavaScript frontend served by Express, with JSON-file persistence. It does not currently contain the separate React/MySQL implementation described in the broader internship project concept. The `database_schema.sql` file is a relational schema reference; the running public demo uses `data/db.json`.
+Charging is simulated in software. The project does not connect to physical chargers, measure delivered energy, process payments, or claim production deployment or uptime.
 
-## Key Features
+## Features
 
-### 1. Charging Station Discovery
+- Search and filter stations and inspect connector, power, price, and port availability.
+- Register and authenticate drivers; public registration always creates a driver.
+- Reserve a port for a validated 30, 60, 90, or 120-minute time slot.
+- Start and complete a session only through an owned, valid booking.
+- Display a user’s bookings, charging sessions, and notifications.
+- Restrict station and port management to provisioned operators, with an audit record for each change.
+- Persist application records in SQLite with foreign keys, constraints, indexes, and a versioned schema migration.
 
-- Browse the available station records.
-- Search stations by name, city, or address.
-- Filter stations by status.
-- View station information such as charging power, connector type, pricing, and port availability.
+## Technology and architecture
 
-### 2. User Authentication
-
-- Register a driver account.
-- Log in using email and password.
-- Hash passwords with `bcryptjs` before storing account records.
-- Issue JWTs for authenticated API operations.
-- Protect dashboard, booking, session, and notification endpoints with bearer-token authentication.
-
-Public registration creates driver accounts. Operator-specific endpoints are defined, but the public registration flow does not create operator accounts; an operator account must be provisioned separately before those endpoints can be exercised.
-
-### 3. Charging Slot Booking
-
-- Select a station, date, start time, and supported duration.
-- Supports 30-, 60-, 90-, and 120-minute booking durations.
-- Validates station availability and required booking fields on the server.
-- Rejects a second confirmed booking for the same station, date, and exact start time.
-- Allows a driver to cancel their own booking.
-
-**Booking limitation:** the current duplicate check compares the exact station, date, and start time. It does not yet calculate and reject every possible time-interval overlap between bookings with different start times and durations.
-
-### 4. Charging Session Lifecycle
-
-- Start a session for an available station.
-- Prevent a driver from starting another session while they already have an active session.
-- Update the station's displayed availability when a session starts and completes.
-- Store session duration, estimated energy, and estimated cost.
-
-**Simulation note:** energy usage is estimated in software using elapsed time; this project is not connected to physical charging equipment, a live station network, or a hardware energy meter. Session values are demonstration estimates, not real charging measurements.
-
-### 5. Dashboard and Notifications
-
-- Retrieve a driver's bookings, sessions, and notifications.
-- Display session and booking information.
-- Mark a driver's own notification as read.
-- Store demo application records in the JSON data file.
-
-### 6. Operator API Surface
-
-- Includes protected endpoints for retrieving and updating station inventory for users with the `operator` role.
-- Operator account provisioning is not exposed through the public driver-registration endpoint.
-
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | HTML5, CSS3, JavaScript |
-| Backend | Node.js, Express.js |
-| Authentication | JSON Web Tokens (JWT) |
-| Password Hashing | bcryptjs |
-| Data Persistence in Public Demo | JSON file (`data/db.json`) |
-| API Architecture | REST APIs |
-| Development Tools | Git, GitHub, VS Code |
-
-The public demo does not currently run a React frontend or connect to MySQL. The repository's `database_schema.sql` is a reference schema and is not used by the `server.js` runtime.
-
-## Application Architecture
+- Node.js 22+, Express 4, SQLite via `better-sqlite3`, bcryptjs, JSON Web Tokens, Helmet, and express-rate-limit.
+- Browser UI: static HTML, CSS, and vanilla JavaScript; API data is rendered with DOM nodes and `textContent`.
 
 ```text
-              Browser
-                 |
-       HTML / CSS / JavaScript
-          served from public/
-                 |
-            HTTP / REST
-                 |
-          Node.js / Express
-                 |
-       +---------+----------+
-       |         |          |
-   JWT Auth   Booking    Session Logic
-       |      Validation   & Estimates
-       |         |          |
-       +---------+----------+
-                 |
-           data/db.json
-        Demo JSON Persistence
+Browser (HTML/CSS/JS)
+        │ same-origin JSON API; HttpOnly session cookie + CSRF token
+        ▼
+Express (validation, authentication, authorization, rate limits, errors)
+        │ parameterized statements / immediate transactions
+        ▼
+SQLite (users, stations, charging_ports, bookings, charging_sessions,
+        notifications, auth_tokens, operator_audit)
 ```
 
-## Project Structure
+`src/database.js` initializes the SQLite connection, enables foreign keys/WAL/busy timeout, applies versioned migrations using `PRAGMA user_version`, and seeds synthetic stations idempotently. `database_schema.sql` is a reference for the runtime schema; the migration code is authoritative.
 
-```text
-ChargeFlow/
-├── data/
-│   └── db.json
-├── public/
-│   ├── css/
-│   │   └── style.css
-│   ├── js/
-│   │   ├── api.js
-│   │   ├── auth.js
-│   │   ├── book.js
-│   │   ├── dashboard.js
-│   │   └── home.js
-│   ├── dashboard.html
-│   ├── index.html
-│   ├── login.html
-│   └── register.html
-├── database_schema.sql
-├── package.json
-├── package-lock.json
-├── server.js
-└── README.md
-```
+### Data model
 
-## Getting Started
+- **Users** have unique case-insensitive email addresses, bcrypt password hashes, and driver/operator roles.
+- **Stations** own individual **charging_ports**, each with its own connector, power, price, and status.
+- **Bookings** belong to one user and station/port and retain start/end timestamps and lifecycle state.
+- **Charging sessions** uniquely reference a booking and its user, station, and port.
+- **Notifications** are user-owned; **auth_tokens** record expiry/revocation; **operator_audit** records before/after changes.
 
-### Prerequisites
+## Authentication and authorization
 
-- Node.js 18 or newer
-- npm
-- Git
+Passwords require 12–72 UTF-8 bytes and upper-case, lower-case, numeric, and symbol characters. Passwords are hashed with bcrypt; successful authentication creates a short-lived, revocable JWT in a same-site, HttpOnly cookie. Mutating requests require a double-submit CSRF token. Authentication requests are rate limited and Helmet supplies security headers. Drivers cannot call operator APIs, and user-owned records are scoped to the authenticated user.
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/shivanshcollege2-lang/ChargeFlow.git
-cd ChargeFlow
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-```
-
-### 3. Configure a JWT Secret
-
-Set a private random secret before starting the application. Do not use the development fallback in `server.js` for a public or production deployment.
-
-**Windows PowerShell:**
+Create operators only through the explicit provisioning script; public registration ignores any submitted role:
 
 ```powershell
-$env:JWT_SECRET = "replace-with-a-long-random-secret"
-$env:PORT = "5000"
+$env:OPERATOR_PROVISIONING = "I_UNDERSTAND"
+$env:OPERATOR_NAME = "Demo Operator"
+$env:OPERATOR_EMAIL = "operator@example.test"
+$env:OPERATOR_PASSWORD = "Use-A-Unique-Strong-Password1!"
+node --env-file=.env scripts/provision-operator.js
+```
+
+Do not use the example credentials or commit real credentials.
+
+## Booking and charging workflow
+
+```text
+Station discovery → reserve an available port → validate booking ownership/time
+→ allocate the reserved port → start a session → complete the session
+→ update booking/session/port atomically → calculate simulated energy and cost
+```
+
+Booking overlap is tested using `existing.start < new.end AND existing.end > new.start`, so adjacent reservations are permitted. Availability checks and inserts run in an immediate SQLite transaction. Sessions cannot start before their booking or occupy a port that is unavailable. Completion updates the session, booking, and associated port together.
+
+Simulation assumptions: energy is calculated as `port power (kW) × elapsed session time (hours) × 0.9 efficiency`; cost is simulated energy multiplied by the port’s price per kWh. The 0.9 efficiency factor is a fixed demo assumption, not a physical measurement. This is not a meter reading or billing integration.
+
+## API
+
+All responses are JSON for `/api/*`; unknown API routes return 404.
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/health` | Public health/database check |
+| GET | `/api/csrf` | Public CSRF token |
+| POST | `/api/auth/register` | Public, rate-limited; creates driver |
+| POST | `/api/auth/login` | Public, rate-limited |
+| POST | `/api/auth/logout` | Authenticated |
+| GET | `/api/stations` | Public station list/search |
+| GET | `/api/stations/:id` | Public station and ports |
+| GET | `/api/dashboard` | Authenticated, own records |
+| POST | `/api/bookings` | Authenticated, own reservation |
+| PATCH | `/api/bookings/:id/cancel` | Authenticated, booking owner |
+| POST | `/api/sessions/start` | Authenticated, booking owner |
+| PATCH | `/api/sessions/:id/complete` | Authenticated, session owner |
+| PATCH | `/api/notifications/:id/read` | Authenticated, notification owner |
+| GET | `/api/operator/stations` | Operator |
+| PATCH | `/api/operator/stations/:id` | Operator |
+| PATCH | `/api/operator/ports/:id` | Operator |
+
+Mutating routes use the CSRF token returned by `/api/csrf`; the browser client handles this automatically.
+
+## Install and run
+
+Requirements: Node.js 22 or newer and npm.
+On Windows, if npm cannot use a compatible prebuilt SQLite binary for your Node.js version, install Visual Studio Build Tools with the **Desktop development with C++** workload so `better-sqlite3` can build.
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+```
+
+Replace `JWT_SECRET` in `.env` with a unique random value of at least 32 characters. Keep `.env` private; it is ignored by Git.
+
+```powershell
 npm start
 ```
 
-**macOS / Linux:**
+Open `http://localhost:5000`. The first run creates `data/chargeflow.sqlite`, applies migrations, and inserts synthetic demo stations. Configure `DB_PATH` to use another database file. To initialize from scratch, remove only the configured local SQLite database while the server is stopped.
 
-```bash
-JWT_SECRET="replace-with-a-long-random-secret" PORT=5000 npm start
+### Explicit legacy JSON import
+
+Legacy data is never imported automatically. Review and back up the source file, configure `DB_PATH`, then explicitly run:
+
+```powershell
+node --env-file=.env scripts/import-json.js --source C:\path\to\reviewed-legacy-data.json --confirm
 ```
 
-The server currently has a local-demo fallback if `JWT_SECRET` is not set. Replace that behavior with required environment configuration before treating the application as production-ready.
+The importer accepts only bcrypt-hashed users and valid linked bookings/notifications. It intentionally does not import unlinked legacy sessions. Review the summary and skipped-record count before using the target database.
 
-### 4. Open the Application
+## Database migrations
 
-Visit:
+Migrations are versioned in `src/database.js` through SQLite’s `PRAGMA user_version`; each version applies once inside a transaction. Foreign keys are enabled on every connection. SQL statements use prepared, parameterized queries. WAL, a busy timeout, and immediate write transactions protect availability checks and related state updates from conflicting requests. The current schema version is 1.
 
-```text
-http://localhost:5000
+## Tests and CI
+
+```powershell
+npm test
 ```
 
-Backend health endpoint:
+Tests use isolated temporary SQLite files and synthetic accounts. They cover authentication/CSRF/revocation, access control, ownership, station/operator permissions, booking validation/overlaps/concurrency/cancellation, simultaneous port sessions, session completion, cost/energy calculation, notifications, and API error/security headers. GitHub Actions runs `npm ci` and `npm test` on pushes and pull requests.
 
-```text
-http://localhost:5000/api/health
-```
+## Known limitations
 
-## REST API Overview
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Check API availability |
-| `POST` | `/api/auth/register` | Register a driver account |
-| `POST` | `/api/auth/login` | Authenticate a user |
-| `GET` | `/api/stations` | Search and filter stations |
-| `GET` | `/api/stations/:id` | Retrieve a station |
-| `GET` | `/api/dashboard` | Retrieve the authenticated driver's dashboard data |
-| `POST` | `/api/bookings` | Create a booking |
-| `PATCH` | `/api/bookings/:id/cancel` | Cancel an owned booking |
-| `POST` | `/api/sessions/start` | Start a simulated charging session |
-| `PATCH` | `/api/sessions/:id/complete` | Complete an owned active session |
-| `PATCH` | `/api/notifications/:id/read` | Mark an owned notification as read |
-| `GET` | `/api/operator/stations` | Retrieve station inventory for an operator role |
-| `PATCH` | `/api/operator/stations/:id` | Update station fields for an operator role |
-
-Authenticated endpoints expect an `Authorization: Bearer <token>` header.
-
-## Data and Security Notes
-
-- The public demo reads and writes application data in `data/db.json`.
-- Use synthetic demo accounts and station records only. Do not commit real user information, personal email addresses, password hashes, or private application data to a public repository.
-- Password hashing does not make it appropriate to publish real account records or password hashes.
-- The JWT fallback secret in the current server is for local demonstration only. Use a strong secret from environment configuration and remove the fallback before deployment.
-- JSON-file persistence is suitable only for a small local demonstration; it is not a concurrent, production-grade database.
-- The application does not integrate a payment gateway or real charging hardware.
-
-## Testing Status
-
-This repository currently does not include a dedicated automated test suite. Validate the main user flows locally before relying on changes: registration, login, station search, booking creation/cancellation, session start/completion, and notification updates.
-
-## Known Limitations and Future Improvements
-
-- Replace JSON-file persistence with a database and add schema migrations.
-- Add interval-based booking conflict checks, not just exact start-time matching.
-- Add concurrency-safe booking transactions.
-- Require secure environment-based secrets with no development fallback.
-- Add automated API and frontend tests.
-- Add an operator-account provisioning workflow and role-management controls.
-- Integrate real station availability and charger telemetry only when a supported provider or hardware API is available.
-- Add payment integration only with a properly secured payment provider.
-
-## Author
-
-**Shivansh Mittal**  
-B.Tech — Computer Science and Engineering
-
-**GitHub:** [shivanshcollege2-lang](https://github.com/shivanshcollege2-lang)
-
-**Project Repository:** [ChargeFlow](https://github.com/shivanshcollege2-lang/ChargeFlow)
+- Charging energy and cost are estimates from a fixed simulation formula; no charger hardware or meter data is integrated.
+- There is no payment provider, vehicle/charger protocol, deployment configuration, or production availability evidence.
+- SQLite is suitable for this demo’s single-service deployment model; a horizontally scaled service may require a client/server database and coordinated distributed locking.
+- Dates are interpreted in the server’s local timezone; the API does not provide timezone selection.

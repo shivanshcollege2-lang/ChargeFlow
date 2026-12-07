@@ -1,1 +1,72 @@
-document.addEventListener('DOMContentLoaded',async()=>{if(!API.token())return location.href='/login.html';const id=new URLSearchParams(location.search).get('station'),info=document.getElementById('station'),form=document.getElementById('form'),msg=document.getElementById('msg');if(!id)return;try{const {station:s}=await API.request('/api/stations/'+id);const c=s.status.toLowerCase();info.innerHTML=`<span class="badge ${c}">${s.status}</span><h1>${s.name}</h1><p>${s.address}, ${s.city}</p><div class="detail-grid"><div class="detail-box"><b>${s.power}</b><small>Charging power</small></div><div class="detail-box"><b>${s.connector}</b><small>Connector</small></div><div class="detail-box"><b>${s.availablePorts}/${s.totalPorts}</b><small>Available ports</small></div><div class="detail-box"><b>₹${s.pricePerKwh}/kWh</b><small>Rate</small></div></div>`;if(s.status!=='Available')document.getElementById('submit').disabled=true;const d=new Date();document.getElementById('date').value=d.toISOString().slice(0,10);document.getElementById('date').min=d.toISOString().slice(0,10);form.addEventListener('submit',async e=>{e.preventDefault();try{await API.request('/api/bookings',{method:'POST',body:JSON.stringify({stationId:id,date:document.getElementById('date').value,time:document.getElementById('time').value,duration:Number(document.getElementById('duration').value)})});msg.textContent='Booking confirmed. Redirecting...';setTimeout(()=>location.href='/dashboard.html',700)}catch(err){msg.textContent=err.message}})}catch(err){msg.textContent=err.message}});
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!API.token()) return location.assign('/login.html');
+  const stationId = new URLSearchParams(location.search).get('station');
+  const info = document.getElementById('station');
+  const form = document.getElementById('form');
+  const message = document.getElementById('msg');
+  const submit = document.getElementById('submit');
+  if (!stationId) {
+    message.textContent = 'Choose a charging station before booking.';
+    submit.disabled = true;
+    return;
+  }
+
+  function addDetail(grid, value, label) {
+    const box = document.createElement('div');
+    box.className = 'detail-box';
+    const bold = document.createElement('b');
+    bold.textContent = value;
+    const small = document.createElement('small');
+    small.textContent = label;
+    box.append(bold, small);
+    grid.append(box);
+  }
+
+  try {
+    const { station } = await API.request(`/api/stations/${encodeURIComponent(stationId)}`);
+    const badge = document.createElement('span');
+    const statusClass = ['Available', 'Busy', 'Maintenance'].includes(station.status) ? station.status.toLowerCase() : 'busy';
+    badge.className = `badge ${statusClass}`;
+    badge.textContent = station.status;
+    const title = document.createElement('h1');
+    title.textContent = station.name;
+    const address = document.createElement('p');
+    address.textContent = `${station.address}, ${station.city}`;
+    const details = document.createElement('div');
+    details.className = 'detail-grid';
+    addDetail(details, station.power, 'Charging power');
+    addDetail(details, station.connector, 'Connector');
+    addDetail(details, `${station.availablePorts}/${station.totalPorts}`, 'Available ports');
+    addDetail(details, `₹${station.pricePerKwh}/kWh`, 'Rate');
+    info.replaceChildren(badge, title, address, details);
+
+    if (station.status !== 'Available') submit.disabled = true;
+    const today = new Date();
+    const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    document.getElementById('date').value = localDate;
+    document.getElementById('date').min = localDate;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        await API.request('/api/bookings', {
+          method: 'POST',
+          body: JSON.stringify({
+            stationId,
+            date: document.getElementById('date').value,
+            time: document.getElementById('time').value,
+            duration: Number(document.getElementById('duration').value)
+          })
+        });
+        message.textContent = 'Booking confirmed. Redirecting...';
+        setTimeout(() => location.assign('/dashboard.html'), 700);
+      } catch (error) {
+        message.textContent = error.message;
+        submit.disabled = station.status !== 'Available';
+      }
+    });
+  } catch (error) {
+    message.textContent = error.message || 'Station details could not be loaded.';
+    submit.disabled = true;
+  }
+});

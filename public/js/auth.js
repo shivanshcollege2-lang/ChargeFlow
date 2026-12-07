@@ -1,1 +1,23 @@
-document.addEventListener('DOMContentLoaded',()=>{const f=document.getElementById('form');if(!f)return;f.addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('msg');try{const body=f.id==='form'&&document.getElementById('name')?{name:document.getElementById('name').value.trim(),email:document.getElementById('email').value.trim(),password:document.getElementById('password').value}:{email:document.getElementById('email').value.trim(),password:document.getElementById('password').value};const endpoint=body.name?'/api/auth/register':'/api/auth/login';const d=await API.request(endpoint,{method:'POST',body:JSON.stringify(body)});localStorage.setItem('cfToken',d.token);localStorage.setItem('cfUser',JSON.stringify(d.user));location.href='/dashboard.html';}catch(err){msg.textContent=err.message;}});});
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('form');
+  if (!form) return;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const message = document.getElementById('msg');
+    const nameInput = document.getElementById('name');
+    const body = {
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value
+    };
+    if (nameInput) body.name = nameInput.value.trim();
+    try {
+      const endpoint = nameInput ? '/api/auth/register' : '/api/auth/login';
+      const response = await API.request(endpoint, { method: 'POST', body: JSON.stringify(body) });
+      localStorage.setItem('cfAuthenticated', '1');
+      localStorage.setItem('cfUser', JSON.stringify(response.user));
+      location.assign('/dashboard.html');
+    } catch (error) {
+      message.textContent = error.message || 'Authentication failed. Please try again.';
+    }
+  });
+});
